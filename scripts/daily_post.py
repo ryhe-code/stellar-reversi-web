@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""毎日、「今日の一問」を X に投稿する(GitHub Actions から実行)。
+
+必要な環境変数(Secrets):
+  X_CLIENT_ID, X_CLIENT_SECRET, X_REFRESH_TOKEN  ... X の OAuth 2.0
+  GH_TOKEN                                        ... この リポジトリの Secrets / Variables を書き換えられる PAT
+  DRY_RUN=1                                       ... 文面を表示するだけ(X には、何も送らない)
+"""
+import base64, datetime, json, os, subprocess, sys, urllib.parse, urllib.request, urllib.error
+
+EPOCH = datetime.date(2026, 11, 19)     # 第 1 日(ゲームの DailyEpoch と同じ)
+BASE = "https://ryhe-code.github.io/stellar-reversi-web/play/?daily=1"
+REPO = os.environ.get("GITHUB_REPOSITORY", "ryhe-code/stellar-reversi-web")
+
+
+def jst_today():
+    return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)).date()
+
+
+def build_text(day):
+    number = (day - EPOCH).days + 1
+    lines = ["今日の一問 #%d  %d/%d" % (number, day.month, day.day)]
+    if day.weekday() == 6:   # 日曜日
+        lines.append("日曜日は LUNATIC(むずかしめ)です")
+    lines += [BASE, "#星空リバーシ"]
+    return number, "\n".join(lines)
+
+
+def http_json(req):
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        print("HTTP %d: %s" % (e.code, e.read().decode("utf-8", "replace")[:500]), file=sys.stderr)
+        raise
+
+
+def gh(*args, value=None):
+    subprocess.run(["gh", *args, "--repo", REPO], input=value, text=True, check=True)
+
+
+def main():
+    day = jst_today()
+    number, text = build_text(day)
+    print("---- 投稿文 ----\n" + text + "\n----------------")
+    if os.environ.get("DRY_RUN") == "1":
+        print("DRY_RUN: X には送りません。")
+        return
+
+    last = os.environ.get("X_LAST_POSTED", "")
+    if last == str(number):
+        print("今日(#%d)は、もう投稿ずみです。何もしません。" % number)
+        return
+
+    cid, secret, refresh = os.environ["X_CLIENT_ID"], os.environ["X_CLIENT_SECRET"], os.environ["X_REFRESH_TOKEN"]
+    basic = base64.b64encode(("%s:%s" % (cid, secret)).encode()).decode()
+    req = urllib.request.Request(
+        "https://api.x.com/2/oauth2/token",
+        data=urllib.parse.urlencode({"grant_type": "refresh_token", "refresh_token": refresh}).encode(),
+        headers={"Authorization": "Basic " + basic, "Content-Type": "application/x-www-form-urlencoded"})
+    tok = http_json(req)
+
+    # 更新用トークンは、使うたびに新しいものに替わる。投稿より前に、必ず保存する(失敗しても、次の日に使えるように)
+    if tok.get("refresh_token") and tok["refresh_token"] != refresh:
+        gh("secret", "set", "X_REFRESH_TOKEN", value=tok["refresh_token"])
+        print("新しい更新用トークンを保存しました。")
+
+    req = urllib.request.Request(
+        "https://api.x.com/2/tweets",
+        data=json.dumps({"text": text}).encode("utf-8"),
+        headers={"Authorization": "Bearer " + tok["access_token"], "Content-Type": "application/json"})
+    res = http_json(req)
+    print("投稿しました: https://x.com/i/status/" + res["data"]["id"])
+    gh("variable", "set", "X_LAST_POSTED", "--body", str(number))
+
+
+if __name__ == "__main__":
+    main()
