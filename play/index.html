@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000000">
+  <title>Stellar Reversi</title>
+  <style>
+    /* スマホ用: 画面いっぱい・スクロールや拡大をさせない・長押しのメニューを出さない */
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #000; overflow: hidden;
+      overscroll-behavior: none; touch-action: none;
+      -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #unity-container { position: fixed; left: 0; top: 0; right: 0; bottom: 0; }
+    #unity-canvas { display: block; width: 100%; height: 100%; background: #000; touch-action: none; outline: none; }
+    #unity-loading {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: min(60vw, 360px); text-align: center; color: #f0e682;
+      font-family: sans-serif; letter-spacing: 0.1em;
+    }
+    #unity-progress-bar-empty { margin-top: 14px; height: 6px; background: rgba(240, 230, 130, 0.25); border-radius: 3px; overflow: hidden; }
+    #unity-progress-bar-full { width: 0%; height: 100%; background: #f0e682; }
+  </style>
+</head>
+<body>
+  <div id="unity-container">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="unity-loading">
+      <div>Loading…</div>
+      <div id="unity-progress-bar-empty"><div id="unity-progress-bar-full"></div></div>
+    </div>
+  </div>
+
+  <script>
+    // ページ全体のスクロール・ピンチ拡大・ダブルタップ拡大を止める(ゲーム画面を指でなぞるため)
+    document.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+    document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+    var buildUrl = "Build";
+    var loaderUrl = buildUrl + "/3d47ebcd93e66b218c7c0ec76e6424b1.loader.js";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/e7ce7ce2ca4eec7516222059252868cf.data.unityweb",
+      frameworkUrl: buildUrl + "/977987f7f7502ecc5ba784acd15c6751.framework.js.unityweb",
+      codeUrl: buildUrl + "/dabb5db15600834350d98e60b6394851.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "Stellar Reversi",
+      productVersion: "1.0",
+      // スマホは画素が細かいので、描く画素数は 2 倍までにして、軽くする
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    };
+
+    // 読み込み時間の計測: URL に ?perf=1 を付けると、画面の左下に結果が出る(Console にはいつも出る)
+    var t0 = performance.now();
+    var perf = /[?&]perf=1/.test(location.search);
+    function reportLoad(label) {
+      var sec = ((performance.now() - t0) / 1000).toFixed(1);
+      var bytes = 0;
+      performance.getEntriesByType("resource").forEach(function (e) {
+        if (e.name.indexOf("/Build/") >= 0) bytes += e.transferSize || 0;
+      });
+      var text = label + ": " + sec + " 秒 / 転送 " + (bytes / 1048576).toFixed(1) + " MB";
+      console.log("[星空リバーシ] " + text);
+      if (perf) {
+        var el = document.getElementById("perf") || document.createElement("div");
+        el.id = "perf";
+        el.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9;color:#f0e682;font:12px sans-serif;background:rgba(0,0,0,0.6);padding:4px 8px;";
+        el.textContent = (el.textContent ? el.textContent + " | " : "") + text;
+        document.body.appendChild(el);
+      }
+    }
+
+    var canvas = document.querySelector("#unity-canvas");
+    var loading = document.querySelector("#unity-loading");
+    var bar = document.querySelector("#unity-progress-bar-full");
+
+    var script = document.createElement("script");
+    script.src = loaderUrl;
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (progress) {
+        bar.style.width = (100 * progress) + "%";
+        if (progress >= 1 && !window.__downloaded) { window.__downloaded = true; reportLoad("ダウンロード完了"); }
+      }).then(function () {
+        loading.style.display = "none";
+        reportLoad("ゲーム開始");
+      }).catch(function (message) {
+        loading.textContent = String(message);
+      });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>

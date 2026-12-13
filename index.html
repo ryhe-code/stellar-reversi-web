@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>星空リバーシ</title>
+<meta name="description" content="星を見るために月を消すゲーム。毎日ひとつ、今日の一問を無料で遊べます。">
+<style>
+  :root { --w: min(100vw, calc(100vh * 1400 / 1980)); }  /* 絵の幅(絵は縦長。画面に収まる大きさ) */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #4a72a6; font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif; }
+  /* 絵の外側(横長の画面の左右)は、同じ絵をぼかして敷く */
+  body::before { content: ""; position: fixed; inset: -40px; background: url(bg.jpg) center / cover; filter: blur(28px) brightness(0.9); z-index: -1; }
+  .stage { position: relative; width: var(--w); aspect-ratio: 1400 / 1980; margin: 0 auto; background: url(bg.jpg) center / 100% 100% no-repeat; }
+  .btns { position: absolute; left: 52%; top: 37%; width: 44%; display: flex; flex-direction: column; gap: calc(var(--w) * 0.025); }
+  .btn { display: block; width: 100%; text-align: center; text-decoration: none; border-radius: 999px; padding: max(10px, calc(var(--w) * 0.018)) 8px; line-height: 1.25; }
+  .play { background: #fff45c; color: #2d4f80; border: max(3px, calc(var(--w) * 0.006)) solid #fff; box-shadow: 0 0 0 max(2px, calc(var(--w) * 0.004)) #2d4f80, 0 6px 18px rgba(0,0,0,.25); font-weight: 800; font-size: max(15px, calc(var(--w) * 0.036)); transition: transform .12s; }
+  .play:hover { transform: scale(1.04); }
+  .play:active { transform: scale(0.98); }
+  .play small { display: block; font-weight: 600; font-size: max(10px, calc(var(--w) * 0.019)); margin-top: 2px; opacity: .8; }
+  .steam { background: rgba(255,255,255,.55); color: #2d4f80; border: max(2px, calc(var(--w) * 0.004)) dashed #2d4f80; font-weight: 800; font-size: max(14px, calc(var(--w) * 0.032)); cursor: default; user-select: none; -webkit-user-select: none; pointer-events: none; }
+  .steam small { display: block; font-weight: 700; font-size: max(10px, calc(var(--w) * 0.021)); margin-top: 2px; }
+  .sns { position: absolute; right: 5%; bottom: 3.2%; display: flex; gap: calc(var(--w) * 0.02); }
+  .sns a { display: inline-block; text-decoration: none; color: #2d4f80; background: rgba(255,255,255,.8); border: max(2px, calc(var(--w) * 0.004)) solid #2d4f80; border-radius: 999px; font-weight: 800; padding: max(6px, calc(var(--w) * 0.011)) max(14px, calc(var(--w) * 0.03)); font-size: max(12px, calc(var(--w) * 0.026)); }
+  .sns a:hover { background: #fff; }
+  .sns a[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="btns">
+    <a class="btn play" href="play/?daily=1">今日の一問を遊ぶ<small>毎日0時に更新・無料</small></a>
+    <div class="btn steam" role="button" aria-disabled="true">製品版を遊ぶ<small>Steamで配信予定です</small></div>
+  </div>
+  <nav class="sns">
+    <a id="x" href="#" target="_blank" rel="noopener" hidden>X</a>
+    <a id="ig" href="#" target="_blank" rel="noopener" hidden>Instagram</a>
+  </nav>
+</main>
+<script>
+  // SNS のリンク。空のままだと、そのボタンは出ません(あとで書き足してください)
+  var LINKS = {
+    x: "https://x.com/hails_game",
+    ig: "https://www.instagram.com/hails.game/"
+  };
+  [["x", "x"], ["ig", "ig"]].forEach(function (p) {
+    var el = document.getElementById(p[0]);
+    if (LINKS[p[1]]) { el.href = LINKS[p[1]]; el.hidden = false; }
+  });
+</script>
+</body>
+</html>
