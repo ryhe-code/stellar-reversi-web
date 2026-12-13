@@ -19,10 +19,13 @@ def jst_today():
 
 def build_text(day):
     number = (day - EPOCH).days + 1
-    lines = ["今日の一問 #%d  %d/%d" % (number, day.month, day.day)]
     if day.weekday() == 6:   # 日曜日
-        lines.append("日曜日は LUNATIC(むずかしめ)です")
-    lines += [BASE, "#星空リバーシ"]
+        lines = ["\u3010\u4eca\u65e5\u306e\u4e00\u554f\u3011 #%d  %d/%d" % (number, day.month, day.day),
+                 "\U0001f534 \u65e5\u66dc\u306f\u8d64\u3044\u6708\u306eLUNATIC\uff01\u3061\u3087\u3063\u3068\u96e3\u3057\u3081\u3067\u3059"]
+    else:
+        lines = ["\u3010\u4eca\u65e5\u306e\u4e00\u554f\u3011 #%d  %d/%d" % (number, day.month, day.day),
+                 "\u2728 \u65b0\u6708\u3092\u7f6e\u3044\u3066\u3001\u76e4\u9762\u3092\u3059\u3079\u3066\u65b0\u6708\u306b\u3057\u3088\u3046"]
+    lines += ["", "\u25b6 " + BASE, "", "#\u661f\u7a7a\u30ea\u30d0\u30fc\u30b7 #\u30d1\u30ba\u30eb"]
     return number, "\n".join(lines)
 
 
