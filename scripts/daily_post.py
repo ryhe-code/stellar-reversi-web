@@ -9,7 +9,7 @@
 import base64, datetime, json, os, subprocess, sys, urllib.parse, urllib.request, urllib.error
 
 EPOCH = datetime.date(2026, 11, 19)     # 第 1 日(ゲームの DailyEpoch と同じ)
-BASE = "https://ryhe-code.github.io/stellar-reversi-web/play/?daily=1"
+BASE = "https://ryhe-code.github.io/stellar-reversi-web/daily/"
 REPO = os.environ.get("GITHUB_REPOSITORY", "ryhe-code/stellar-reversi-web")
 
 
