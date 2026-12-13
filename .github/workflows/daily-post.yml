@@ -1,0 +1,32 @@
+name: daily-post
+
+on:
+  schedule:
+    - cron: "5 15 * * *"      # 毎日 日本時間 0:05(UTC 15:05)。GitHub の定時実行は、数分〜十数分遅れることがある
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 = 文面を表示するだけ(X には送らない)"
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post today's puzzle
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || '0' }}
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          X_LAST_POSTED: ${{ vars.X_LAST_POSTED }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: python3 scripts/daily_post.py
