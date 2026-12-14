@@ -6,7 +6,7 @@
   GH_TOKEN                                        ... この リポジトリの Secrets / Variables を書き換えられる PAT
   DRY_RUN=1                                       ... 文面を表示するだけ(X には、何も送らない)
 """
-import base64, datetime, json, os, subprocess, sys, urllib.parse, urllib.request, urllib.error
+import os, base64, datetime, json, os, subprocess, sys, urllib.parse, urllib.request, urllib.error
 
 EPOCH = datetime.date(2026, 11, 19)     # 第 1 日(ゲームの DailyEpoch と同じ)
 BASE = "https://ryhe-code.github.io/stellar-reversi-web/daily/"
@@ -17,6 +17,15 @@ def jst_today():
     return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)).date()
 
 
+def card_link(number):
+    """その日のカード画像つきページがあれば、それ。なければ、共通の入口ページ。"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    page = os.path.join(here, "..", "daily", "%d.html" % number)
+    if os.path.exists(page):
+        return BASE.rstrip("/") + "/%d.html" % number
+    return BASE
+
+
 def build_text(day):
     number = (day - EPOCH).days + 1
     if day.weekday() == 6:   # 日曜日
@@ -25,7 +34,7 @@ def build_text(day):
     else:
         lines = ["\u3010\u4eca\u65e5\u306e\u4e00\u554f\u3011 #%d  %d/%d" % (number, day.month, day.day),
                  "\u2728 \u65b0\u6708\u3092\u7f6e\u3044\u3066\u3001\u76e4\u9762\u3092\u3059\u3079\u3066\u65b0\u6708\u306b\u3057\u3088\u3046"]
-    lines += ["", "\u25b6 " + BASE, "", "#\u661f\u7a7a\u30ea\u30d0\u30fc\u30b7 #\u30d1\u30ba\u30eb"]
+    lines += ["", "\u25b6 " + card_link(number), "", "#\u661f\u7a7a\u30ea\u30d0\u30fc\u30b7 #\u30d1\u30ba\u30eb"]
     return number, "\n".join(lines)
 
 
